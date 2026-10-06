@@ -10,9 +10,13 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 use Magna\Docs\Models\DocPage;
+use Magna\Docs\Seo\DocsSubjectSource;
 use Magna\Docs\Support\DocTree;
 use Magna\Docs\Support\MarkdownRenderer;
 use Magna\Docs\Support\TocGenerator;
+use Magna\Seo\Head\SeoHeadRenderer;
+use Magna\Seo\Models\SeoMeta;
+use Magna\Seo\Registry\SeoSourceRegistry;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocsPageController
@@ -130,7 +134,39 @@ class DocsPageController
                     'mainEntityOfPage' => route('docs.web.show', $page->slug),
                 ]),
             ],
+            // Rendered SEO head when the SEO plugin is active; null falls the
+            // layout back to its own tags.
+            'seoHead' => $this->renderSeoHead($page, $locale, $displayTitle, $displayContent),
         ]);
+    }
+
+    /**
+     * Render the SEO plugin's <head> fragment for a page, or null when the SEO
+     * plugin is not active. The page's own meta_title / meta_description are
+     * handed in as the author's per-page overrides.
+     */
+    private function renderSeoHead(DocPage $page, string $locale, string $title, string $content): ?string
+    {
+        if (! app()->bound(SeoSourceRegistry::class)) {
+            return null;
+        }
+
+        $subject = app(DocsSubjectSource::class)->build(
+            $page,
+            $locale,
+            $title,
+            str($content)->stripTags()->toString(),
+        );
+
+        $override = null;
+        if (filled($page->meta_title) || filled($page->meta_description)) {
+            $override = new SeoMeta([
+                'title' => filled($page->meta_title) ? $page->meta_title : null,
+                'description' => filled($page->meta_description) ? $page->meta_description : null,
+            ]);
+        }
+
+        return app(SeoHeadRenderer::class)->render($subject, $override);
     }
 
     public function search(Request $request): JsonResponse

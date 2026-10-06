@@ -17,7 +17,9 @@ use Magna\Docs\Filament\Pages\DocsTransferPage;
 use Magna\Docs\Filament\Resources\DocCollectionResource;
 use Magna\Docs\Filament\Resources\DocPageResource;
 use Magna\Docs\Filament\Widgets\DocsStatsWidget;
+use Magna\Docs\Seo\DocsSubjectSource;
 use Magna\Plugins\Plugin;
+use Magna\Seo\Registry\SeoSourceRegistry;
 
 class DocsPlugin extends Plugin implements RegistersAdminResources, RegistersCommands, RegistersDashboardWidgets, RegistersSettingsPages
 {
@@ -41,6 +43,29 @@ class DocsPlugin extends Plugin implements RegistersAdminResources, RegistersCom
     {
         $this->loadViewsFrom('resources/views', 'docs');
         $this->loadRoutesFrom('routes/web.php', 'web');
+
+        $this->registerSeoSource();
+    }
+
+    /**
+     * Register the docs SEO subject source when the SEO plugin is active. Guarded
+     * by class_exists so docs runs unchanged with SEO absent, and idempotent so a
+     * repeated registry resolution can never double-register the same handle.
+     */
+    private function registerSeoSource(): void
+    {
+        if (! class_exists(SeoSourceRegistry::class)) {
+            return;
+        }
+
+        $this->app->afterResolving(
+            SeoSourceRegistry::class,
+            static function (SeoSourceRegistry $registry): void {
+                if (! $registry->has('docs')) {
+                    $registry->register(new DocsSubjectSource);
+                }
+            },
+        );
     }
 
     public function adminResources(): array

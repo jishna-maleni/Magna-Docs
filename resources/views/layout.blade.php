@@ -31,23 +31,30 @@
     <link rel="icon" href="{{ $docsFaviconUrl }}">
 
     {{-- ── SEO ────────────────────────────────────────────────────────────── --}}
-    <title>{{ $title ?? $docsSiteName }}</title>
-    <meta name="description" content="{{ $description ?? '' }}">
-    <meta name="robots" content="index, follow">
-    <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
-    <meta property="og:type" content="article">
-    <meta property="og:title" content="{{ $title ?? $docsSiteName }}">
-    <meta property="og:description" content="{{ $description ?? '' }}">
-    <meta property="og:url" content="{{ $canonical ?? url()->current() }}">
-    <meta property="og:site_name" content="{{ $docsSiteName }}">
-    <meta name="twitter:card" content="summary">
-    <link rel="alternate" type="application/xml" title="Docs sitemap" href="{{ route('docs.web.sitemap') }}">
+    @if(!empty($seoHead))
+        {{-- Head owned by the Magna SEO plugin: title, description, robots,
+             canonical, Open Graph, Twitter and JSON-LD from one resolver. --}}
+        {!! $seoHead !!}
+    @else
+        <title>{{ $title ?? $docsSiteName }}</title>
+        <meta name="description" content="{{ $description ?? '' }}">
+        <meta name="robots" content="{{ app()->isProduction() ? 'index, follow' : 'noindex, nofollow' }}">
+        <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
+        <meta property="og:type" content="article">
+        <meta property="og:title" content="{{ $title ?? $docsSiteName }}">
+        <meta property="og:description" content="{{ $description ?? '' }}">
+        <meta property="og:url" content="{{ $canonical ?? url()->current() }}">
+        <meta property="og:site_name" content="{{ $docsSiteName }}">
+        <meta name="twitter:card" content="summary">
 
-    @isset($jsonLd)
-        @foreach((array) $jsonLd as $ld)
-            <script type="application/ld+json">{!! $ld !!}</script>
-        @endforeach
-    @endisset
+        @isset($jsonLd)
+            @foreach((array) $jsonLd as $ld)
+                <script type="application/ld+json">{!! $ld !!}</script>
+            @endforeach
+        @endisset
+    @endif
+
+    <link rel="alternate" type="application/xml" title="Docs sitemap" href="{{ route('docs.web.sitemap') }}">
 
     @isset($prev)<link rel="prefetch" href="{{ route('docs.web.show', $prev->slug) }}">@endisset
     @isset($next)<link rel="prefetch" href="{{ route('docs.web.show', $next->slug) }}">@endisset
